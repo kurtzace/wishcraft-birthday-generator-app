@@ -1,0 +1,21 @@
+name: Verify public app
+on: [push, pull_request]
+permissions: { contents: read, id-token: write }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --legacy-peer-deps
+      # After creating a GitHub OIDC role, set MODEL_READ_ROLE_ARN and MODEL_BUCKET variables.
+      - if: ${{ vars.MODEL_READ_ROLE_ARN != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: ${{ vars.MODEL_READ_ROLE_ARN }}, aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }} }
+      - if: ${{ vars.MODEL_READ_ROLE_ARN != '' }}
+        run: aws s3 cp "s3://${{ vars.MODEL_BUCKET || 'kurtzace-public-llms' }}/models/manifest.json" model-manifest.json --no-progress
+      - run: npm run build
+        env:
+          VITE_MODEL_ID: ${{ vars.MODEL_ID || 'Qwen3-0.6B-q4f16_1-MLC' }}
+          VITE_MODEL_ARTIFACT_BASE_URL: https://${{ vars.MODEL_BUCKET || 'kurtzace-public-llms' }}.s3.${{ vars.AWS_REGION || 'ap-south-1' }}.amazonaws.com/models
