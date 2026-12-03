@@ -2,7 +2,7 @@ import { CreateWebWorkerMLCEngine, type MLCEngineInterface } from '@mlc-ai/web-l
 import type { GeneratedOption, MessageProfile } from '../types'
 import { relationshipMeaning } from '../relationships'
 
-export const DEFAULT_MODEL_ID = 'Qwen3-0.6B-q4f16_1-MLC'
+export const DEFAULT_MODEL_ID = 'birthday-wish-qwen3-0.6B-q4f16_1-MLC'
 const configuredModelId = import.meta.env.VITE_MODEL_ID || DEFAULT_MODEL_ID
 const artifactBaseUrl = (import.meta.env.VITE_MODEL_ARTIFACT_BASE_URL || 'https://kurtzace-public-llms.s3.ap-south-1.amazonaws.com/models').replace(/\/$/, '')
 

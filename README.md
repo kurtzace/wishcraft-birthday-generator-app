@@ -36,7 +36,7 @@ QLoRA requires a CUDA-capable GPU for 4-bit bitsandbytes training. Apple Silicon
 After training, merge the adapter with its matching base model:
 
 ```bash
-BASE_MODEL=Qwen/Qwen2.5-0.5B-Instruct \
+BASE_MODEL=Qwen/Qwen3-0.6B \
 ADAPTER_DIR=training/output/adapter \
 MERGED_DIR=training/output/merged \
 .venv/bin/python training/merge_adapter.py
@@ -59,27 +59,28 @@ The GitHub Pages workflow publishes `dist/` on pushes to `main`. Enable **Settin
 Place the MLC-converted model outside the repository at this S3 layout:
 
 ```text
-s3://kurtzace-public-llms/models/MODEL_ID/mlc-chat-config.json
-s3://kurtzace-public-llms/models/MODEL_ID/ndarray-cache.json
-s3://kurtzace-public-llms/models/MODEL_ID/params_shard_*.bin
-s3://kurtzace-public-llms/models/MODEL_ID/tokenizer.*
-s3://kurtzace-public-llms/models/MODEL_ID/model.wasm
+s3://kurtzace-public-llms/models/birthday-wish-qwen3-0.6B-q4f16_1-MLC/mlc-chat-config.json
+s3://kurtzace-public-llms/models/birthday-wish-qwen3-0.6B-q4f16_1-MLC/ndarray-cache.json
+s3://kurtzace-public-llms/models/birthday-wish-qwen3-0.6B-q4f16_1-MLC/params_shard_*.bin
+s3://kurtzace-public-llms/models/birthday-wish-qwen3-0.6B-q4f16_1-MLC/tokenizer.*
+s3://kurtzace-public-llms/models/birthday-wish-qwen3-0.6B-q4f16_1-MLC/model.wasm
 s3://kurtzace-public-llms/models/manifest.json
 ```
 
 Only `models/*` is public-read. Never upload corpora, logs, adapters, or credentials. `manifest.json` must list every object and SHA-256 hash.
 
 ## GitHub Actions model loading
-The workflow reads `manifest.json` through short-lived OIDC credentials, then builds the frontend with public model locations. Configure these GitHub **Variables**, not secrets:
+Because the model objects are public-read, the verification and Pages workflows download `manifest.json` over HTTPS with `curl`; they need no AWS credentials, OIDC permissions, or AWS CLI. Configure these GitHub **Variables**, not secrets:
 
 | Variable | Value |
 |---|---|
-| `MODEL_READ_ROLE_ARN` | Terraform role ARN allowed to read `models/*` |
 | `MODEL_BUCKET` | `kurtzace-public-llms` |
 | `AWS_REGION` | `ap-south-1` |
-| `MODEL_ID` | MLC model folder, for example `Qwen3-0.6B-q4f16_1-MLC` |
+| `MODEL_ID` | `birthday-wish-qwen3-0.6B-q4f16_1-MLC` |
 
 The workflow sets `VITE_MODEL_ARTIFACT_BASE_URL` to `https://BUCKET.s3.REGION.amazonaws.com/models`. At runtime, WebLLM fetches the selected model and `model.wasm` directly from that public read-only S3 prefix; no AWS key is shipped to the browser. Ensure S3 CORS allows the deployed app origin before release.
+
+AWS OIDC is reserved for a separate protected publishing workflow that uploads verified model artifacts. It is not required to read public model files.
 
 ## Privacy
 Generated history stays in IndexedDB and can be individually or fully deleted. The app renders user/model output as text, not HTML. Deploy over HTTPS with CSP and other headers.

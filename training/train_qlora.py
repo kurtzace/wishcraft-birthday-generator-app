@@ -6,7 +6,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from trl import SFTConfig, SFTTrainer
 import torch
 
-BASE = os.getenv("BASE_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+BASE = os.getenv("BASE_MODEL", "Qwen/Qwen3-0.6B")
 DATA = os.getenv("TRAIN_DATA", "artifacts/approved_train.jsonl")
 OUT = os.getenv("OUTPUT_DIR", "training/output/adapter")
 tokenizer = AutoTokenizer.from_pretrained(BASE)
