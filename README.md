@@ -1,13 +1,16 @@
-# Wishcraft
+# Wishcraft (By Kurtzace)
 
 Public frontend repository for a private, browser-only birthday and anniversary message generator. The adjacent `../data` directory is deliberately not part of this repository and must never be copied into it.
+
+Repository: https://github.com/kurtzace/wishcraft-birthday-generator-app  
+Deployed application: https://kurtzace.github.io/wishcraft-birthday-generator-app/
 
 ## Run
 ```bash
 npm ci --legacy-peer-deps
 npm run dev
 ```
-Generation needs a WebGPU-capable browser. The first generation downloads the configured 4-bit MLC model and runs it in a worker; no hosted inference is used. Set `VITE_MODEL_ID` only to a supported MLC model ID.
+Open http://localhost:5173/wishcraft-birthday-generator-app/ after Vite starts. Generation needs a WebGPU-capable browser. The first generation downloads the configured 4-bit MLC model and runs it in a worker; no hosted inference is used. Set `VITE_MODEL_ID` only to a supported MLC model ID.
 
 ## Private corpus workflow
 ```bash
@@ -42,7 +45,7 @@ MERGED_DIR=training/output/merged \
 Convert the merged Hugging Face checkpoint with MLC tooling to a browser-compatible 4-bit WebLLM package. QLoRA adapter files and bitsandbytes checkpoints are not browser-loadable by themselves.
 
 ## S3 model artifacts
-The default model bucket is `kurtzace-public-llms` in `ap-south-1`. It already exists; import it into Terraform state before using Terraform to manage it. Provide the exact HTTPS app origin, repository identity, and existing GitHub OIDC provider ARN:
+The default model bucket is `kurtzace-public-llms` in `ap-south-1`. It already exists; import it into Terraform state before using Terraform to manage it. The deployed GitHub Pages origin is `https://kurtzace.github.io` (the repository path is not part of the CORS origin). Provide the repository identity and existing GitHub OIDC provider ARN:
 
 ```bash
 cd infra/model-artifacts
@@ -50,6 +53,8 @@ terraform init
 terraform import aws_s3_bucket.models kurtzace-public-llms
 terraform apply
 ```
+
+The GitHub Pages workflow publishes `dist/` on pushes to `main`. Enable **Settings → Pages → Source: GitHub Actions** in the repository. The Vite base path is `/wishcraft-birthday-generator-app/`.
 
 Place the MLC-converted model outside the repository at this S3 layout:
 

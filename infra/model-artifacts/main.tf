@@ -23,6 +23,7 @@ variable "bucket_name" {
 }
 variable "app_origin" {
   type        = string
+  default     = "https://kurtzace.github.io"
   description = "Exact HTTPS origin of the deployed application."
   validation {
     condition     = startswith(var.app_origin, "https://")
@@ -32,6 +33,7 @@ variable "app_origin" {
 variable "github_repository" {
   type        = string
   description = "GitHub owner/repository allowed to assume the publisher role."
+  default     = "kurtzace/wishcraft-birthday-generator-app"
 }
 variable "github_oidc_provider_arn" {
   type        = string

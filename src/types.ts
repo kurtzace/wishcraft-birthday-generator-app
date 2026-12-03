@@ -1,12 +1,14 @@
 export type Occasion = 'birthday' | 'anniversary'
 export type Tone = 'personal' | 'professional'
 export type Seniority = 'senior' | 'junior' | 'peer'
+export type MessageLength = 'micro' | 'short' | 'medium' | 'long'
 
 export interface MessageProfile {
   recipientNames: string
   petName: string
   occasion: Occasion
   tone: Tone
+  messageLength: MessageLength
   addressAs: string
   ageRange: string
   seniority: Seniority
@@ -34,6 +36,7 @@ export const initialProfile: MessageProfile = {
   petName: '',
   occasion: 'birthday',
   tone: 'personal',
+  messageLength: 'short',
   addressAs: '',
   ageRange: '',
   seniority: 'peer',

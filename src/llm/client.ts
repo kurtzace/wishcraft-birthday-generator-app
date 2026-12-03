@@ -71,6 +71,13 @@ export function buildPrompt(profile: MessageProfile): string {
     ['Additional information', profile.additionalInfo],
   ].filter(([, value]) => value).map(([label, value]) => `- ${label}: ${value}`).join('\n')
 
+  const lengthRules = {
+    micro: 'under 160 characters',
+    short: 'under 400 characters',
+    medium: 'under 1,000 characters',
+    long: 'under 2,000 characters',
+  } as const
+
   return `Create exactly two original ${profile.occasion} messages for ${profile.recipientNames}.
 Tone: ${profile.tone}. Preferred greeting name: ${profile.petName || profile.addressAs || "not provided"}. Relationship/address: ${relationship}. They are a ${profile.seniority} relative to the sender, age range ${profile.ageRange || "not provided"}.
 ${optional || 'No additional personal details were given.'}
@@ -79,7 +86,7 @@ Rules:
 - Do not claim facts not included above.
 - Professional messages must be polished, warm, and appropriate for a colleague/client.
 - Personal messages may be affectionate, but do not imitate any author or quote copyrighted text.
-- Write each message as a complete card-ready greeting, 45–85 words.
+- Write each message as a complete card-ready greeting, ${lengthRules[profile.messageLength]}.
 - Return only valid JSON in this exact shape: {"messages":["first message","second message"]}.`
 }
 
@@ -95,7 +102,7 @@ export async function generateMessages(
       { role: 'user', content: buildPrompt(profile) },
     ],
     temperature: 0.8,
-    max_tokens: 300,
+    max_tokens: profile.messageLength === 'micro' ? 100 : profile.messageLength === 'short' ? 220 : profile.messageLength === 'medium' ? 600 : 1100,
     stream: true,
   })
 

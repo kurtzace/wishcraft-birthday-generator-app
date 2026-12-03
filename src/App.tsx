@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, Box, Button, Checkbox, Chip,
   Container, Divider, FormControl, FormControlLabel, FormHelperText, FormLabel, Grid,
-  CircularProgress, Drawer, IconButton, InputAdornment, MenuItem, Paper, Stack, Step, StepLabel, Stepper, Switch, TextField, ToggleButton,
+  CircularProgress, Drawer, IconButton, InputAdornment, MenuItem, Paper, Slider, Stack, Step, StepLabel, Stepper, Switch, TextField, ToggleButton,
   ToggleButtonGroup, Typography,
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -10,7 +10,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import HistoryIcon from '@mui/icons-material/History'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import SearchIcon from '@mui/icons-material/Search'
-import { initialProfile, type GeneratedOption, type MessageProfile, type Occasion, type Seniority, type Tone } from './types'
+import { initialProfile, type GeneratedOption, type MessageLength, type MessageProfile, type Occasion, type Seniority, type Tone } from './types'
 import { DEFAULT_MODEL_ID, generateMessages, isWebGpuAvailable, type ModelProgress } from './llm/client'
 import { db, saveHistory, selectHistoryOption, type HistoryRecord } from './data/db'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -204,6 +204,34 @@ function Essentials({
         </ToggleButtonGroup>
       </FormControl>
       <FormControl>
+        <FormLabel id="length-label">Message length</FormLabel>
+        <Slider
+          aria-labelledby="length-label"
+          value={['micro', 'short', 'medium', 'long'].indexOf(profile.messageLength)}
+          min={0}
+          max={3}
+          step={1}
+          marks={[
+            { value: 0, label: 'Micro' },
+            { value: 1, label: 'Short' },
+            { value: 2, label: 'Medium' },
+            { value: 3, label: 'Long' },
+          ]}
+          valueLabelDisplay="off"
+          onChange={(_, value) => {
+            const lengths: MessageLength[] = ['micro', 'short', 'medium', 'long']
+            setField('messageLength', lengths[value as number])
+          }}
+          sx={{ mx: 1, width: 'calc(100% - 16px)' }}
+        />
+        <FormHelperText>
+          {profile.messageLength === 'micro' && 'Micro: under 160 characters'}
+          {profile.messageLength === 'short' && 'Short: under 400 characters (default)'}
+          {profile.messageLength === 'medium' && 'Medium: under 1,000 characters'}
+          {profile.messageLength === 'long' && 'Long: under 2,000 characters'}
+        </FormHelperText>
+      </FormControl>
+      <FormControl>
         <FormLabel id="tone-label">Tone</FormLabel>
         <ToggleButtonGroup
           aria-labelledby="tone-label"
@@ -349,6 +377,7 @@ function Preview({
       <Divider sx={{ my: 2 }} />
       <Stack spacing={1}>
         <Typography variant="body2"><strong>Tone:</strong> {profile.tone}</Typography>
+        <Typography variant="body2"><strong>Length:</strong> {profile.messageLength}</Typography>
         <Typography variant="body2"><strong>Address:</strong> {profile.addressAs || 'Not added yet'}</Typography>
         <Typography variant="body2"><strong>Style:</strong> {profile.seniority} relationship</Typography>
       </Stack>
