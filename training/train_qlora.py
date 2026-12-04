@@ -20,5 +20,5 @@ model = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb, devi
 model.config.use_cache = False
 trainer = SFTTrainer(model=model, train_dataset=dataset, processing_class=tokenizer,
   peft_config=LoraConfig(r=16, lora_alpha=32, lora_dropout=.05, bias="none", task_type=TaskType.CAUSAL_LM, target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"]),
-  args=SFTConfig(output_dir=OUT, num_train_epochs=3, per_device_train_batch_size=1, gradient_accumulation_steps=8, learning_rate=2e-4, logging_steps=5, save_total_limit=2, max_length=1024, optim="paged_adamw_8bit"))
+  args=SFTConfig(output_dir=OUT, num_train_epochs=3, per_device_train_batch_size=1, gradient_accumulation_steps=8, learning_rate=2e-4, logging_steps=5, save_total_limit=2, max_length=512, optim="paged_adamw_8bit", gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False}))
 trainer.train(); trainer.model.save_pretrained(OUT); tokenizer.save_pretrained(OUT)
