@@ -17,7 +17,7 @@ Open http://localhost:5173/wishcraft-birthday-generator-app/ after Vite starts. 
 python3 scripts/extract_messages.py --input-dir ../data
 python3 scripts/curate_poetry.py --data-dir ../data
 ```
-Both outputs are review-only. Approve only birthday/anniversary-relevant messages with permission and rights metadata, then generate JSONL outside Git. Do not upload WhatsApp, Kaggle, Folger, or training outputs to the public repository.
+Both outputs are review-only and retain original names/message text for better personalization. Approve only birthday/anniversary-relevant messages with permission and rights metadata, then generate JSONL outside Git. Do not upload WhatsApp, Kaggle, Folger, or training outputs to the public repository.
 
 ## Training
 Training data and checkpoints stay local and are ignored by Git.
