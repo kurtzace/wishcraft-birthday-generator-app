@@ -42,6 +42,25 @@ MERGED_DIR=training/output/merged \
 .venv/bin/python training/merge_adapter.py
 ```
 
+Test the merged model locally (Windows PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe -c "
+import torch
+from transformers import AutoTokenizer, AutoModelForCausalLM
+
+model_dir = 'training/output/merged'
+tok = AutoTokenizer.from_pretrained(model_dir)
+model = AutoModelForCausalLM.from_pretrained(model_dir, dtype=torch.float16, device_map='auto')
+
+messages = [{'role': 'user', 'content': 'Generate Birthday message for my wife Avnika Bhandari - special place in my heart'}]
+text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+inputs = tok(text, return_tensors='pt').to(model.device)
+out = model.generate(**inputs, max_new_tokens=200, do_sample=True, temperature=0.7, top_p=0.9)
+print(tok.decode(out[0][inputs['input_ids'].shape[1]:], skip_special_tokens=True))
+"
+```
+
 Convert the merged Hugging Face checkpoint with MLC tooling to a browser-compatible 4-bit WebLLM package. QLoRA adapter files and bitsandbytes checkpoints are not browser-loadable by themselves.
 
 ## S3 model artifacts
