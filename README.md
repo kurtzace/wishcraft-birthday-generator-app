@@ -108,3 +108,135 @@ Generated history stays in IndexedDB and can be individually or fully deleted. T
 ## references
 https://www.parivaarpro.in/hindi-rishte-ke-naam
 
+## Possible MLC steps
+
+MLC conversion is a separate step after training:
+
+1. Extract the trained model and verify it is a merged Hugging Face checkpoint—not only a LoRA adapter or bitsandbytes checkpoint.
+
+```bash
+cd birthday-generator-app
+unzip ../birthday-gen-output.zip.7c713Fb5 -d training/output
+```
+
+2. If necessary, merge the QLoRA adapter:
+
+```bash
+BASE_MODEL=Qwen/Qwen3-0.6B \
+ADAPTER_DIR=training/output/adapter \
+MERGED_DIR=training/output/merged \
+python training/merge_adapter.py
+```
+
+3. Install/build MLC LLM with WebGPU/WebAssembly support. The WebGPU compiler must be available; a normal Python-only installation may not include it.
+
+4. Convert weights to 4-bit MLC format:
+
+```bash
+mlc_llm convert_weight \
+  training/output/merged \
+  --quantization q4f16_1 \
+  --output training/output/birthday-wish-qwen3-0.6B-q4f16_1-MLC
+```
+
+5. Generate the WebLLM configuration and tokenizer files:
+
+```bash
+mlc_llm gen_config \
+  training/output/merged \
+  --quantization q4f16_1 \
+  --conv-template qwen3_8_nothink \
+  --context-window-size 2048 \
+  --output training/output/birthday-wish-qwen3-0.6B-q4f16_1-MLC
+```
+
+For this app, `qwen3_8_nothink` is preferable because birthday messages should not expose Qwen reasoning output.
+
+6. Compile the WebGPU runtime:
+
+```bash
+mlc_llm compile \
+  training/output/birthday-wish-qwen3-0.6B-q4f16_1-MLC/mlc-chat-config.json \
+  --device webgpu \
+  --output training/output/birthday-wish-qwen3-0.6B-q4f16_1-MLC/model.wasm
+```
+
+7. Validate that the directory contains:
+
+```text
+mlc-chat-config.json
+ndarray-cache.json
+params_shard_*.bin
+tokenizer.json
+tokenizer_config.json
+model.wasm
+```
+
+8. Generate the SHA-256 manifest and upload the MLC directory:
+
+```bash
+aws s3 sync \
+  training/output/birthday-wish-qwen3-0.6B-q4f16_1-MLC \
+  s3://.../models/birthday-wish-qwen3-0.6B-q4f16_1-MLC/
+```
+
+The GitHub Actions workflows do not need AWS credentials to load the model because the bucket is public-read. They only download `manifest.json` and model files over HTTPS. AWS credentials/OIDC are needed only for uploading or publishing new artifacts.
+
+The app is already configured for the expected model ID and S3 layout in `README.md` and `src/llm/client.ts`.
+
+
+## Hugging face steps
+
+Hugging Face upload requires two separate model repositories:
+
+- Normal Hugging Face model
+- WebLLM/MLC converted model
+
+1. Activate the environment and authenticate:
+
+```bash
+source .venv/bin/activate
+source ~/.zprofile
+
+python -m pip install -U huggingface_hub
+hf auth login --token "$HF_TOKEN"
+hf auth whoami
+```
+
+The token needs `write` permission. Do not commit or print it.
+
+2. Upload the normal merged model:
+
+```bash
+hf repos create birthday-wish-qwen3-0.6B --exist-ok
+
+hf upload \
+  birthday-wish-qwen3-0.6B \
+  training/output/merged \
+  .
+```
+
+This should include `config.json`, tokenizer files, `model.safetensors`, and generation metadata.
+
+3. Upload the converted WebLLM model after MLC conversion:
+
+```bash
+hf repos create birthday-wish-qwen3-0.6B-q4f16_1-MLC --exist-ok
+
+hf upload \
+  birthday-wish-qwen3-0.6B-q4f16_1-MLC \
+  training/output/birthday-wish-qwen3-0.6B-q4f16_1-MLC \
+  .
+```
+
+The WebLLM repository should contain:
+
+```text
+mlc-chat-config.json
+ndarray-cache.json
+params_shard_*.bin
+tokenizer.*
+model.wasm
+```
+
+Do not upload `adapter/`, training checkpoints, datasets, logs, or credentials. The normal model can be private or public; the WebLLM model must be publicly downloadable if the browser loads it directly.
